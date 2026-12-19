@@ -9,12 +9,14 @@
     {
       "texture": "block/coal_ore",
       "base": "stone",
-      "glow": "#FFFFFF"
+      "glow": "#FFFFFF",
+      "frame_glow": "#FF00FF"
     },
     {
       "texture": "block/deepslate_coal_ore",
       "base": "deepslate",
-      "glow": "#FFFFFF"
+      "glow": "#FFFFFF",
+      "frame_glow": "#FF00FF"
     },
     {
       "texture": "block/iron_ore",
@@ -94,7 +96,8 @@
     {
       "texture": "block/nether_quartz_ore",
       "base": "netherrack",
-      "glow": "#FFFFFF"
+      "glow": "#FFFFFF",
+      "frame_glow": "#7CFF00"
     },
     {
       "texture": "block/ancient_debris_side",
