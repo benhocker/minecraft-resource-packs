@@ -37,7 +37,8 @@ Each pack has one JSON file per namespace in `packs/<id>/modules/`. To add a mod
 
 Tune the look globally in `pack.json` (`style`), per module, or per ore: `saturation`, `contrast`,
 `outline` (0..1 blend toward the glow color), `outline_width` (pixels), `diagonal`, `frame` (border
-width in pixels, 0 for none), `threshold`, plus an optional per-ore `glow` color. Set `"emissive": true`
+width in pixels, 0 for none), `threshold`, plus optional per-ore `glow` and `frame_glow` colors
+(`frame_glow` colors the block border and defaults to `glow`). Set `"emissive": true`
 in `pack.json` to make the outlines glow in the dark: it writes `_e.png` overlays (used by OptiFine)
 and, for full-cube blocks, block models that draw the overlay again at full brightness in vanilla.
 

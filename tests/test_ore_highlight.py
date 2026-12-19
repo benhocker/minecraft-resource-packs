@@ -51,6 +51,19 @@ class HighlightTests(unittest.TestCase):
         self.assertNotIn((8, 8), painted)
         self.assertEqual(out.getpixel((4, 4)), self.base.getpixel((4, 4)))
 
+    def test_frame_is_unbroken_over_ore_pixels_and_can_have_own_color(self):
+        self.ore.putpixel((0, 5), (200, 160, 120, 255))   # vein pixel on the edge
+        self.ore.putpixel((1, 5), (200, 160, 120, 255))
+        out, painted = ore_highlight.highlight(self.ore, self.base, {"frame": 2}, glow="#00ff00",
+                                               frame_glow="#ff00ff", return_painted=True)
+        for y in range(16):
+            for x in (0, 1, 14, 15):
+                self.assertEqual(out.getpixel((x, y)), (255, 0, 255, 255))
+                self.assertEqual(out.getpixel((y, x)), (255, 0, 255, 255))
+        self.assertIn((0, 5), painted)
+        self.assertEqual(out.getpixel((2, 5)), (0, 255, 0, 255))   # vein outline keeps its own color
+        self.assertEqual(out.getpixel((8, 7)), (0, 255, 0, 255))
+
     def test_whole_mode_changes_everything_without_halo(self):
         out = ore_highlight.highlight(self.ore, None, {}, mode="whole")
         self.assertEqual(out.size, (16, 16))

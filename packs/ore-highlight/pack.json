@@ -9,7 +9,7 @@
     "outline": 1.0,
     "outline_width": 1,
     "diagonal": true,
-    "frame": 1
+    "frame": 2
   },
   "emissive": true
 }

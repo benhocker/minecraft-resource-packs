@@ -17,7 +17,7 @@ DEFAULT_STYLE = {
     "outline": 1.0,      # how strongly the outline pixels blend toward the glow color (0..1)
     "outline_width": 1,  # outline thickness in pixels around the vein
     "diagonal": True,    # also outline diagonal neighbours (closes gaps at corners)
-    "frame": 1,          # width in pixels of a glow-colored border round the block edge (0 = none)
+    "frame": 2,          # width in pixels of a solid border round the block edge (0 = none)
 }
 
 
@@ -52,13 +52,14 @@ def _boost(p, base_lum: float, style: dict):
 
 def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
               mode: str = "overlay", glow: str | None = None,
-              return_painted: bool = False):
+              return_painted: bool = False, frame_glow: str | None = None):
     """Return a highlighted copy of `ore`.
 
     mode "overlay": ore pixels = pixels that differ from `base` (stone, deepslate, ...).
     mode "whole":   the whole texture is the ore (e.g. ancient debris); `base` unused.
     With return_painted=True, also return the set of outline/frame pixels painted
-    in the glow color (used to build emissive overlays).
+    in the glow color (used to build emissive overlays). `frame_glow` colors the
+    block border; it defaults to `glow`.
     """
     st = {**DEFAULT_STYLE, **style}
     ore = ore.convert("RGBA")
@@ -87,14 +88,19 @@ def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
     glow_rgb = _hex(glow) if glow else _auto_glow(boosted)
     gr, gg, gb = glow_rgb
     k = st["outline"]
-    painted = outline_pixels(mask, ore.size, st) if mode != "whole" else set()
-    painted |= frame_pixels(ore.size, st.get("frame", 0))
-    painted -= mask if mode != "whole" else set()
+    frame = frame_pixels(ore.size, st.get("frame", 0))
+    outline = (outline_pixels(mask, ore.size, st) - mask - frame) if mode != "whole" else set()
     if k > 0:
-        for (x, y) in painted:
+        for (x, y) in outline:
             r, g, b, a = px[x, y]
             px[x, y] = (round(r + (gr - r) * k), round(g + (gg - g) * k),
                         round(b + (gb - b) * k), 255 if k >= 1 else a)
+    # The block border is drawn last and solid, over ore pixels too, so it is an
+    # unbroken square round every face.
+    fr, fg, fb = _hex(frame_glow) if frame_glow else glow_rgb
+    for xy in frame:
+        px[xy] = (fr, fg, fb, 255)
+    painted = (outline if k > 0 else set()) | frame
     return (out, painted) if return_painted else out
 
 

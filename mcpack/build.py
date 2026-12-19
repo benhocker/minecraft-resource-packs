@@ -156,7 +156,8 @@ def build(pack_id: str, args) -> Path:
                     continue
             style = {**meta.get("style", {}), **mod.get("style", {}), **ore.get("style", {})}
             img, painted = ore_highlight.highlight(Image.open(io.BytesIO(raw)), base, style, mode,
-                                                   ore.get("glow"), return_painted=True)
+                                                   ore.get("glow"), return_painted=True,
+                                                   frame_glow=ore.get("frame_glow"))
             dest = out_dir / src.texture_path(ore["texture"])
             dest.parent.mkdir(parents=True, exist_ok=True)
             img.save(dest)
