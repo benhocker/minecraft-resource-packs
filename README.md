@@ -14,15 +14,45 @@ the jars already on your machine (your Minecraft version jar, your mods folder).
 
 ## Quick start
 
+You need Python 3.9+ and Minecraft Java installed. Start the game once with the version you
+play, so the launcher downloads it. Packs are built from that version's jar.
+
+### macOS
+
 ```sh
-python3 -m pip install -r requirements.txt
-python3 -m mcpack.build ore-highlight --install   # builds dist/ore-highlight.zip and copies it to your resourcepacks folder
-python3 -m unittest discover -s tests -t .        # tests
+./setup.sh                                               # makes .venv and installs Pillow
+.venv/bin/python -m mcpack.build ore-highlight --install # builds dist/ore-highlight.zip, copies it to resourcepacks
+.venv/bin/python -m unittest discover -s tests -t .      # tests
 ```
 
-The Minecraft jar is auto-detected from `<minecraft dir>/versions` (newest one). Override with
-`--jar minecraft=/path/to/1.x.jar`. The pack format is read from that jar; if that fails, pass
-`--format MAJOR[.MINOR]`.
+(`python3 -m pip install -r requirements.txt` and plain `python3` also work on macOS.)
+
+### Ubuntu / Linux
+
+Ubuntu 23.04 and later refuse a system-wide `pip install`, so use the venv that `setup.sh` makes:
+
+```sh
+sudo apt install python3 python3-venv     # once, if setup.sh says venv is missing
+./setup.sh
+.venv/bin/python -m mcpack.build ore-highlight --install
+```
+
+The game folder is found automatically for the official launcher (`~/.minecraft`), the Flatpak
+(`~/.var/app/com.mojang.Minecraft/.minecraft`) and the Snap (`~/snap/mc-installer/current/.minecraft`).
+Anywhere else, set `MINECRAFT_DIR`:
+
+```sh
+MINECRAFT_DIR=/path/to/.minecraft .venv/bin/python -m mcpack.build ore-highlight --install
+```
+
+### Which Minecraft jar is used
+
+The newest vanilla jar in `<game folder>/versions` that contains textures. Mod loader versions
+(Fabric, Quilt, Forge) are skipped. To pick one, pass `--mc-version 26.4.1` (or set
+`MC_VERSION`), or give a jar directly with `--jar minecraft=/path/to/26.4.1.jar`. The pack format
+is read from that jar; if that fails, pass `--format MAJOR[.MINOR]`.
+
+In game: Options → Resource Packs, move the pack to the right. After a rebuild, press F3+T to reload.
 
 ## Supporting another mod
 

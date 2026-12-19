@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import shutil
 import sys
 import zipfile
@@ -83,10 +84,20 @@ def load_modules(pack_dir: Path, wanted: list[str] | None) -> list[dict]:
     return mods
 
 
-def resolve_source(ns: str, overrides: dict[str, Path], mods_dir: Path | None):
+def resolve_source(ns: str, overrides: dict[str, Path], mods_dir: Path | None,
+                   mc_version: str | None = None):
     if ns in overrides:
         return sources.Source(ns, overrides[ns])
-    jar = sources.find_minecraft_jar() if ns == "minecraft" else sources.find_mod_jar(ns, mods_dir)
+    if ns == "minecraft":
+        jar = sources.find_minecraft_jar(version=mc_version)
+        if jar is None:
+            where = sources.minecraft_dir() / "versions"
+            want = f"version {mc_version}" if mc_version else "a vanilla version"
+            sys.exit(f"No Minecraft jar with textures for {want} in {where}.\n"
+                     "Start the game once with that version in the launcher so it downloads, or pass\n"
+                     "--jar minecraft=/path/to/<version>.jar, or set MINECRAFT_DIR to your game folder.")
+    else:
+        jar = sources.find_mod_jar(ns, mods_dir)
     return sources.Source(ns, jar) if jar else None
 
 
@@ -117,7 +128,7 @@ def build(pack_id: str, args) -> Path:
 
     def get_source(ns):
         if ns not in cache:
-            cache[ns] = resolve_source(ns, overrides, mods_dir)
+            cache[ns] = resolve_source(ns, overrides, mods_dir, getattr(args, "mc_version", None))
         return cache[ns]
 
     mc_fmt = None
@@ -213,13 +224,19 @@ def main(argv=None):
     ap.add_argument("--modules", help="comma-separated namespaces (default: all modules with a jar found)")
     ap.add_argument("--jar", action="append", default=[], metavar="NS=PATH", help="explicit jar for a namespace")
     ap.add_argument("--mods-dir", help="folder of mod jars (default: <minecraft dir>/mods)")
+    ap.add_argument("--mc-version", default=os.environ.get("MC_VERSION"),
+                    help="vanilla version to read textures from, e.g. 26.4.1 (default: $MC_VERSION or newest)")
     ap.add_argument("--format", help="resource pack format MAJOR[.MINOR] if it can't be detected")
     ap.add_argument("--install", action="store_true", help="copy the zip into <minecraft dir>/resourcepacks")
     args = ap.parse_args(argv)
     zip_path = build(args.pack, args)
     if args.install:
-        dest = sources.minecraft_dir() / "resourcepacks"
-        dest.mkdir(parents=True, exist_ok=True)
+        game = sources.minecraft_dir()
+        if not game.is_dir():
+            sys.exit(f"Built {zip_path}, but found no Minecraft folder at {game} to install it into.\n"
+                     "Set MINECRAFT_DIR to your game folder, or copy the zip into its resourcepacks folder.")
+        dest = game / "resourcepacks"
+        dest.mkdir(exist_ok=True)
         shutil.copy2(zip_path, dest / zip_path.name)
         print(f"Installed to {dest / zip_path.name}")
 

@@ -12,12 +12,28 @@ import zipfile
 from pathlib import Path
 
 
+# Linux launchers keep the game folder in different places; first existing wins.
+LINUX_DIRS = (
+    ".minecraft",                                  # official launcher (.deb / tar.gz)
+    ".var/app/com.mojang.Minecraft/.minecraft",    # Flatpak
+    "snap/mc-installer/current/.minecraft",        # Snap
+)
+
+
 def minecraft_dir() -> Path:
+    """The game folder: $MINECRAFT_DIR if set, else the launcher default for this OS."""
+    env = os.environ.get("MINECRAFT_DIR")
+    if env:
+        return Path(env).expanduser()
+    home = Path.home()
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "minecraft"
+        return home / "Library" / "Application Support" / "minecraft"
     if sys.platform.startswith("win"):
-        return Path(os.environ.get("APPDATA", str(Path.home()))) / ".minecraft"
-    return Path.home() / ".minecraft"
+        return Path(os.environ.get("APPDATA", str(home))) / ".minecraft"
+    for rel in LINUX_DIRS:
+        if (home / rel).is_dir():
+            return home / rel
+    return home / LINUX_DIRS[0]
 
 
 class Source:
@@ -56,11 +72,29 @@ class Source:
             return None
 
 
-def find_minecraft_jar(mc_dir: Path | None = None) -> Path | None:
+def _has_vanilla_textures(jar: Path) -> bool:
+    try:
+        with zipfile.ZipFile(jar) as z:
+            return any(n.startswith("assets/minecraft/textures/") for n in z.namelist())
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
+def find_minecraft_jar(mc_dir: Path | None = None, version: str | None = None) -> Path | None:
+    """The vanilla client jar in <minecraft dir>/versions: `version` if given, else the newest.
+
+    Mod loader version folders (Fabric, Quilt, Forge) hold jars without textures, so only
+    jars that contain vanilla textures count.
+    """
     versions = (mc_dir or minecraft_dir()) / "versions"
     jars = [p for p in versions.glob("*/*.jar") if p.stem == p.parent.name]
+    if version:
+        jars = [p for p in jars if p.stem == version]
     jars.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    return jars[0] if jars else None
+    for jar in jars:
+        if _has_vanilla_textures(jar):
+            return jar
+    return None
 
 
 def find_mod_jar(namespace: str, mods_dir: Path | None = None) -> Path | None:
