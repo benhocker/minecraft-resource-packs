@@ -19,6 +19,7 @@ from PIL import Image
 from . import ore_highlight, sources
 
 REPO = Path(__file__).resolve().parent.parent
+EMISSIVE_SUFFIX = "_e"  # OptiFine emissive textures: <texture>_e.png glows in the dark
 
 
 def load_modules(pack_dir: Path, wanted: list[str] | None) -> list[dict]:
@@ -73,6 +74,7 @@ def build(pack_id: str, args) -> Path:
 
     mc_fmt = None
     icon_img = None
+    emissive_used = False
     total = 0
     wanted = args.modules.split(",") if args.modules else None
     for mod in load_modules(pack_dir, wanted):
@@ -104,10 +106,19 @@ def build(pack_id: str, args) -> Path:
                     print(f"[warn] {ns}: missing base {key} for {ore['texture']}")
                     continue
             style = {**meta.get("style", {}), **mod.get("style", {}), **ore.get("style", {})}
-            img = ore_highlight.highlight(Image.open(io.BytesIO(raw)), base, style, mode, ore.get("glow"))
+            img, painted = ore_highlight.highlight(Image.open(io.BytesIO(raw)), base, style, mode,
+                                                   ore.get("glow"), return_painted=True)
             dest = out_dir / src.texture_path(ore["texture"])
             dest.parent.mkdir(parents=True, exist_ok=True)
             img.save(dest)
+            if meta.get("emissive") and painted:
+                # OptiFine-style emissive overlay: only the glow pixels, drawn at full brightness
+                emi = Image.new("RGBA", img.size, (0, 0, 0, 0))
+                ipx, epx = img.load(), emi.load()
+                for xy in painted:
+                    epx[xy] = ipx[xy]
+                emi.save(dest.with_name(dest.stem + EMISSIVE_SUFFIX + ".png"))
+                emissive_used = True
             count += 1
             if f"{ns}:{ore['texture']}" == meta.get("icon"):
                 icon_img = img
@@ -118,6 +129,10 @@ def build(pack_id: str, args) -> Path:
         sys.exit("Nothing was built (no textures found).")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "pack.mcmeta").write_text(json.dumps(mcmeta(meta["description"], mc_fmt, args.format), indent=2))
+    if emissive_used:
+        props = out_dir / "assets" / "minecraft" / "optifine" / "emissive.properties"
+        props.parent.mkdir(parents=True, exist_ok=True)
+        props.write_text(f"suffix.emissive={EMISSIVE_SUFFIX}\n")
     if icon_img:
         icon_img.resize((128, 128), Image.NEAREST).save(out_dir / "pack.png")
 

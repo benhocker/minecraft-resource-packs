@@ -10,7 +10,7 @@ the jars already on your machine (your Minecraft version jar, your mods folder).
 
 | Pack | What it does |
 | --- | --- |
-| `ore-highlight` | Boosts ore vein saturation/contrast and adds a bright halo so ores pop against stone, deepslate and netherrack. |
+| `ore-highlight` | Boosts ore vein saturation/contrast, outlines each vein in a bright per-ore color and draws a matching border round the block, so ores pop even in dark caves. With OptiFine, the outlines also glow in the dark. |
 
 ## Quick start
 
@@ -36,7 +36,9 @@ Each pack has one JSON file per namespace in `packs/<id>/modules/`. To add a mod
    only the ones you have installed get built. Point at jars with `--mods-dir` or `--jar <modid>=PATH`.
 
 Tune the look globally in `pack.json` (`style`), per module, or per ore: `saturation`, `contrast`,
-`outline`, `threshold`, plus an optional per-ore `glow` color.
+`outline` (0..1 blend toward the glow color), `outline_width` (pixels), `diagonal`, `frame` (border
+width in pixels, 0 for none), `threshold`, plus an optional per-ore `glow` color. Set `"emissive": true`
+in `pack.json` to also write OptiFine `_e.png` overlays so the outlines glow in the dark.
 
 ## Adding a new pack
 

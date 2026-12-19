@@ -23,12 +23,33 @@ class HighlightTests(unittest.TestCase):
         self.ore.putpixel((8, 8), (200, 160, 120, 255))
 
     def test_only_ore_pixels_and_halo_change(self):
-        out = ore_highlight.highlight(self.ore, self.base, {})
+        out = ore_highlight.highlight(self.ore, self.base, {"frame": 0, "diagonal": False})
         changed = {(x, y) for x in range(16) for y in range(16)
                    if out.getpixel((x, y)) != self.base.getpixel((x, y))}
         self.assertEqual(changed, {(8, 8), (7, 8), (9, 8), (8, 7), (8, 9)})
         self.assertGreater(max(out.getpixel((8, 8))[:3]) - min(out.getpixel((8, 8))[:3]),
                            max(self.ore.getpixel((8, 8))[:3]) - min(self.ore.getpixel((8, 8))[:3]))
+
+    def test_outline_is_solid_glow_color_with_diagonals(self):
+        out = ore_highlight.highlight(self.ore, self.base, {"frame": 0}, glow="#00ff00")
+        ring = {(x, y) for x in (7, 8, 9) for y in (7, 8, 9)} - {(8, 8)}
+        for xy in ring:
+            self.assertEqual(out.getpixel(xy), (0, 255, 0, 255))
+        self.assertEqual(out.getpixel((10, 8)), self.base.getpixel((10, 8)))
+
+    def test_outline_width_two(self):
+        out = ore_highlight.highlight(self.ore, self.base, {"frame": 0, "outline_width": 2}, glow="#00ff00")
+        self.assertEqual(out.getpixel((10, 10)), (0, 255, 0, 255))
+        self.assertEqual(out.getpixel((11, 8)), self.base.getpixel((11, 8)))
+
+    def test_frame_border_round_block(self):
+        out, painted = ore_highlight.highlight(self.ore, self.base, {"frame": 1}, glow="#ff0000",
+                                               return_painted=True)
+        for xy in ((0, 0), (15, 0), (0, 15), (15, 15), (7, 0), (0, 7)):
+            self.assertEqual(out.getpixel(xy), (255, 0, 0, 255))
+            self.assertIn(xy, painted)
+        self.assertNotIn((8, 8), painted)
+        self.assertEqual(out.getpixel((4, 4)), self.base.getpixel((4, 4)))
 
     def test_whole_mode_changes_everything_without_halo(self):
         out = ore_highlight.highlight(self.ore, None, {}, mode="whole")
@@ -53,6 +74,12 @@ class BuildTests(unittest.TestCase):
                 self.assertIn("pack.mcmeta", names)
                 self.assertIn("assets/minecraft/textures/block/diamond_ore.png", names)
                 self.assertEqual(json.loads(z.read("pack.mcmeta"))["pack"]["min_format"], [99, 1])
+                self.assertIn("assets/minecraft/textures/block/diamond_ore_e.png", names)
+                self.assertEqual(z.read("assets/minecraft/optifine/emissive.properties").decode().strip(),
+                                 "suffix.emissive=_e")
+                emi = Image.open(io.BytesIO(z.read("assets/minecraft/textures/block/diamond_ore_e.png")))
+                self.assertEqual(emi.getpixel((3, 3))[3], 0)        # vein itself not emissive
+                self.assertEqual(emi.getpixel((0, 0))[3], 255)      # frame is emissive
 
 
 if __name__ == "__main__":

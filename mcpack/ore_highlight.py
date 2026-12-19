@@ -1,8 +1,9 @@
 """Make ore veins stand out against their host block.
 
 An ore texture is "host block + ore pixels". We find the ore pixels by diffing
-against the host texture, boost their saturation/contrast, and tint a 1px halo
-of host pixels around them.
+against the host texture, boost their saturation/contrast, paint a solid outline
+in a bright glow color around them, and optionally draw a border round the whole
+block so it is easy to spot in a dark cave.
 """
 from __future__ import annotations
 
@@ -13,7 +14,10 @@ DEFAULT_STYLE = {
     "threshold": 12,     # per-channel difference vs. host that counts as "ore"
     "saturation": 1.5,   # multiply ore pixel saturation
     "contrast": 0.35,    # push ore pixels away from the host's brightness (0..1)
-    "outline": 0.5,      # how strongly the halo pixels blend toward the glow color (0..1)
+    "outline": 1.0,      # how strongly the outline pixels blend toward the glow color (0..1)
+    "outline_width": 1,  # outline thickness in pixels around the vein
+    "diagonal": True,    # also outline diagonal neighbours (closes gaps at corners)
+    "frame": 1,          # width in pixels of a glow-colored border round the block edge (0 = none)
 }
 
 
@@ -47,11 +51,14 @@ def _boost(p, base_lum: float, style: dict):
 
 
 def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
-              mode: str = "overlay", glow: str | None = None) -> Image.Image:
+              mode: str = "overlay", glow: str | None = None,
+              return_painted: bool = False):
     """Return a highlighted copy of `ore`.
 
     mode "overlay": ore pixels = pixels that differ from `base` (stone, deepslate, ...).
     mode "whole":   the whole texture is the ore (e.g. ancient debris); `base` unused.
+    With return_painted=True, also return the set of outline/frame pixels painted
+    in the glow color (used to build emissive overlays).
     """
     st = {**DEFAULT_STYLE, **style}
     ore = ore.convert("RGBA")
@@ -77,23 +84,51 @@ def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
     for xy, v in boosted.items():
         px[xy] = v
 
-    if mode != "whole" and mask and st["outline"] > 0:
-        if glow:
-            gr, gg, gb = _hex(glow)
-        else:  # brightest, fully saturated version of the average vein color
-            n = len(boosted)
-            avg = [sum(p[i] for p in boosted.values()) / n / 255 for i in range(3)]
-            h, s, _ = colorsys.rgb_to_hsv(*avg)
-            gr, gg, gb = (round(c * 255) for c in colorsys.hsv_to_rgb(h, min(1.0, s * 1.2), 1.0))
-        k = st["outline"]
-        halo = set()
-        for (x, y) in mask:
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                n = (x + dx, y + dy)
-                if 0 <= n[0] < ore.width and 0 <= n[1] < ore.height and n not in mask:
-                    halo.add(n)
-        for (x, y) in halo:
+    glow_rgb = _hex(glow) if glow else _auto_glow(boosted)
+    gr, gg, gb = glow_rgb
+    k = st["outline"]
+    painted = outline_pixels(mask, ore.size, st) if mode != "whole" else set()
+    painted |= frame_pixels(ore.size, st.get("frame", 0))
+    painted -= mask if mode != "whole" else set()
+    if k > 0:
+        for (x, y) in painted:
             r, g, b, a = px[x, y]
             px[x, y] = (round(r + (gr - r) * k), round(g + (gg - g) * k),
-                        round(b + (gb - b) * k), a)
-    return out
+                        round(b + (gb - b) * k), 255 if k >= 1 else a)
+    return (out, painted) if return_painted else out
+
+
+def _auto_glow(boosted: dict) -> tuple[int, int, int]:
+    """Brightest, fully saturated version of the average vein color."""
+    if not boosted:
+        return (255, 255, 255)
+    n = len(boosted)
+    avg = [sum(p[i] for p in boosted.values()) / n / 255 for i in range(3)]
+    h, s, _ = colorsys.rgb_to_hsv(*avg)
+    return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(h, min(1.0, s * 1.2), 1.0))
+
+
+def outline_pixels(mask: set, size: tuple[int, int], style: dict) -> set[tuple[int, int]]:
+    """Host pixels within `outline_width` of the vein (4- or 8-connected rings)."""
+    w, h = size
+    steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    if style.get("diagonal", True):
+        steps += ((1, 1), (1, -1), (-1, 1), (-1, -1))
+    ring, frontier = set(), set(mask)
+    for _ in range(max(0, int(style.get("outline_width", 1)))):
+        nxt = set()
+        for (x, y) in frontier:
+            for dx, dy in steps:
+                n = (x + dx, y + dy)
+                if 0 <= n[0] < w and 0 <= n[1] < h and n not in mask and n not in ring:
+                    nxt.add(n)
+        ring |= nxt
+        frontier = nxt
+    return ring
+
+
+def frame_pixels(size: tuple[int, int], width: int) -> set[tuple[int, int]]:
+    w, h = size
+    width = max(0, int(width or 0))
+    return {(x, y) for y in range(h) for x in range(w)
+            if x < width or y < width or x >= w - width or y >= h - width}

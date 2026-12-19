@@ -8,83 +8,103 @@
   "ores": [
     {
       "texture": "block/coal_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#FFFFFF"
     },
     {
       "texture": "block/deepslate_coal_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#FFFFFF"
     },
     {
       "texture": "block/iron_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#FF9A5C"
     },
     {
       "texture": "block/deepslate_iron_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#FF9A5C"
     },
     {
       "texture": "block/copper_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#FF6A00"
     },
     {
       "texture": "block/deepslate_copper_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#FF6A00"
     },
     {
       "texture": "block/gold_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#FFE600"
     },
     {
       "texture": "block/deepslate_gold_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#FFE600"
     },
     {
       "texture": "block/redstone_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#FF1A1A"
     },
     {
       "texture": "block/deepslate_redstone_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#FF1A1A"
     },
     {
       "texture": "block/lapis_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#2F6BFF"
     },
     {
       "texture": "block/deepslate_lapis_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#2F6BFF"
     },
     {
       "texture": "block/diamond_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#00F0FF"
     },
     {
       "texture": "block/deepslate_diamond_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#00F0FF"
     },
     {
       "texture": "block/emerald_ore",
-      "base": "stone"
+      "base": "stone",
+      "glow": "#00FF5A"
     },
     {
       "texture": "block/deepslate_emerald_ore",
-      "base": "deepslate"
+      "base": "deepslate",
+      "glow": "#00FF5A"
     },
     {
       "texture": "block/nether_gold_ore",
-      "base": "netherrack"
+      "base": "netherrack",
+      "glow": "#FFE600"
     },
     {
       "texture": "block/nether_quartz_ore",
-      "base": "netherrack"
+      "base": "netherrack",
+      "glow": "#FFFFFF"
     },
     {
       "texture": "block/ancient_debris_side",
-      "mode": "whole"
+      "mode": "whole",
+      "glow": "#C04DFF"
     },
     {
       "texture": "block/ancient_debris_top",
-      "mode": "whole"
+      "mode": "whole",
+      "glow": "#C04DFF"
     }
   ]
 }

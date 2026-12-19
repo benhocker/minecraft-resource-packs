@@ -1,11 +1,15 @@
 {
   "id": "ore-highlight",
   "name": "Ore Highlight",
-  "description": "Ore Highlight - high-contrast, outlined ores",
+  "description": "Ore Highlight - bright outlined ores",
   "icon": "minecraft:block/diamond_ore",
   "style": {
     "saturation": 1.5,
     "contrast": 0.35,
-    "outline": 0.5
-  }
+    "outline": 1.0,
+    "outline_width": 1,
+    "diagonal": true,
+    "frame": 1
+  },
+  "emissive": true
 }
