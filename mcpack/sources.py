@@ -19,16 +19,42 @@ DEFAULT_MC_VERSION = "26.4.1"
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
 
-# Linux launchers keep the game folder in different places; first existing wins.
+# Linux launchers keep the game folder in different places. Snap installs (e.g. "mc-installer")
+# use ~/snap/<snap>/<revision>/.minecraft, with "current" linking to the live revision.
 LINUX_DIRS = (
     ".minecraft",                                  # official launcher (.deb / tar.gz)
     ".var/app/com.mojang.Minecraft/.minecraft",    # Flatpak
-    "snap/mc-installer/current/.minecraft",        # Snap
 )
+# Files a launcher creates once the game has run; an empty folder (say, one made by an
+# earlier --install) shouldn't beat a real one.
+GAME_MARKERS = ("launcher_profiles.json", "versions", "options.txt")
+
+
+def _linux_candidates(home: Path) -> list[Path]:
+    found = [home / rel for rel in LINUX_DIRS]
+    snaps = home / "snap"
+    if snaps.is_dir():
+        for snap in sorted(snaps.iterdir()):
+            cur = snap / "current" / ".minecraft"
+            if cur.is_dir():
+                found.append(cur)
+            revs = [d / ".minecraft" for d in snap.iterdir()
+                    if d.name != "current" and (d / ".minecraft").is_dir()]
+            revs.sort(key=lambda d: d.stat().st_mtime, reverse=True)
+            found.extend(revs)
+    return found
+
+
+def _is_game_dir(d: Path) -> bool:
+    return any((d / m).exists() for m in GAME_MARKERS)
 
 
 def minecraft_dir() -> Path:
-    """The game folder: $MINECRAFT_DIR if set, else the launcher default for this OS."""
+    """The game folder: $MINECRAFT_DIR if set, else the launcher default for this OS.
+
+    On Linux the first candidate that the game has actually used wins (official launcher,
+    Flatpak, then Snap); failing that, the first that exists; failing that, ~/.minecraft.
+    """
     env = os.environ.get("MINECRAFT_DIR")
     if env:
         return Path(env).expanduser()
@@ -37,9 +63,13 @@ def minecraft_dir() -> Path:
         return home / "Library" / "Application Support" / "minecraft"
     if sys.platform.startswith("win"):
         return Path(os.environ.get("APPDATA", str(home))) / ".minecraft"
-    for rel in LINUX_DIRS:
-        if (home / rel).is_dir():
-            return home / rel
+    candidates = _linux_candidates(home)
+    for d in candidates:
+        if d.is_dir() and _is_game_dir(d):
+            return d
+    for d in candidates:
+        if d.is_dir():
+            return d
     return home / LINUX_DIRS[0]
 
 

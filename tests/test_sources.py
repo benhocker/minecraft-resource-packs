@@ -57,6 +57,24 @@ class MinecraftDirTests(unittest.TestCase):
         (self.home / ".var/app/com.mojang.Minecraft/.minecraft").mkdir(parents=True)
         self.assertEqual(sources.minecraft_dir(), self.home / ".minecraft")
 
+    def test_linux_snap_numbered_revision(self):
+        d = self.home / "snap/mc-installer/665/.minecraft"
+        (d / "versions").mkdir(parents=True)
+        self.assertEqual(sources.minecraft_dir(), d)
+
+    def test_used_snap_beats_empty_dot_minecraft(self):
+        # e.g. ~/.minecraft/resourcepacks made by an earlier --install, while the game runs from Snap
+        (self.home / ".minecraft/resourcepacks").mkdir(parents=True)
+        d = self.home / "snap/mc-installer/665/.minecraft"
+        d.mkdir(parents=True)
+        (d / "launcher_profiles.json").write_text("{}")
+        self.assertEqual(sources.minecraft_dir(), d)
+
+    def test_used_dot_minecraft_beats_snap(self):
+        (self.home / ".minecraft/versions").mkdir(parents=True)
+        (self.home / "snap/mc-installer/665/.minecraft/versions").mkdir(parents=True)
+        self.assertEqual(sources.minecraft_dir(), self.home / ".minecraft")
+
     def test_macos_unchanged(self):
         with mock.patch.object(sources.sys, "platform", "darwin"):
             self.assertEqual(sources.minecraft_dir(), self.home / "Library/Application Support/minecraft")

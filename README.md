@@ -45,7 +45,9 @@ builds reuse the cached jar without `--download`. If the game folder doesn't exi
 creates `~/.minecraft/resourcepacks` for you.
 
 The game folder is found automatically for the official launcher (`~/.minecraft`), the Flatpak
-(`~/.var/app/com.mojang.Minecraft/.minecraft`) and the Snap (`~/snap/mc-installer/current/.minecraft`).
+(`~/.var/app/com.mojang.Minecraft/.minecraft`) and the Snap (`~/snap/<snap>/<revision>/.minecraft`, e.g. `~/snap/mc-installer/665/.minecraft`).
+A folder the game has actually used (it has `versions/`, `launcher_profiles.json` or `options.txt`) wins
+over an empty one, and `--install` prints the folder it picked.
 Anywhere else, set `MINECRAFT_DIR`:
 
 ```sh

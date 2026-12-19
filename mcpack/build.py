@@ -245,6 +245,7 @@ def main(argv=None):
     zip_path = build(args.pack, args)
     if args.install:
         game = sources.minecraft_dir()
+        print(f"Game folder: {game}  (set MINECRAFT_DIR to use another)")
         fresh = not game.is_dir()
         dest = game / "resourcepacks"
         dest.mkdir(parents=True, exist_ok=True)
