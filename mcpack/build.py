@@ -19,7 +19,55 @@ from PIL import Image
 from . import ore_highlight, sources
 
 REPO = Path(__file__).resolve().parent.parent
-EMISSIVE_SUFFIX = "_e"  # OptiFine emissive textures: <texture>_e.png glows in the dark
+# <texture>_e.png holds just the outline/border pixels. OptiFine glows it by name;
+# in vanilla, the generated block models draw it again with light_emission 15.
+EMISSIVE_SUFFIX = "_e"
+
+
+FACES = ("down", "up", "north", "south", "west", "east")
+# Simple full-cube parents and which texture variable each face uses.
+CUBE_PARENTS = {
+    "block/cube_all": dict.fromkeys(FACES, "all"),
+    "block/cube_column": {"down": "end", "up": "end", **dict.fromkeys(FACES[2:], "side")},
+}
+
+
+def _strip_ns(ref: str) -> str:
+    return ref.split(":", 1)[1] if ":" in ref else ref
+
+
+def glow_model(model: dict, ns: str, glowing: set[str]) -> dict | None:
+    """Vanilla emissive version of a full-cube block model.
+
+    Returns a model that draws the normal cube plus a second, full-bright
+    (light_emission 15) cube using each face's `_e` overlay texture, so outlines
+    glow in dark caves without OptiFine. None if the model isn't a simple cube
+    or none of its textures has an overlay.
+    """
+    faces = CUBE_PARENTS.get(_strip_ns(model.get("parent", "")))
+    tex = model.get("textures", {})
+    if not faces or not all(isinstance(tex.get(v), str) for v in set(faces.values())):
+        return None
+    face_tex = {f: _strip_ns(tex[v]) for f, v in faces.items()}
+    if not any(t in glowing for t in face_tex.values()):
+        return None
+    textures = {"particle": f"{ns}:{face_tex['north']}"}
+    base_faces, glow_faces = {}, {}
+    for f, t in face_tex.items():
+        textures[f] = f"{ns}:{t}"
+        base_faces[f] = {"texture": f"#{f}", "cullface": f}
+        if t in glowing:
+            textures[f"{f}_glow"] = f"{ns}:{t}{EMISSIVE_SUFFIX}"
+            glow_faces[f] = {"texture": f"#{f}_glow", "cullface": f}
+    return {
+        "parent": "block/block",
+        "textures": textures,
+        "elements": [
+            {"from": [0, 0, 0], "to": [16, 16, 16], "faces": base_faces},
+            {"from": [0, 0, 0], "to": [16, 16, 16], "light_emission": 15, "shade": False,
+             "faces": glow_faces},
+        ],
+    }
 
 
 def load_modules(pack_dir: Path, wanted: list[str] | None) -> list[dict]:
@@ -87,6 +135,7 @@ def build(pack_id: str, args) -> Path:
             mc_fmt = sources.resource_format(src.version_info())
         bases = {}
         count = 0
+        glowing: set[str] = set()
         for ore in mod["ores"]:
             raw = src.read_texture(ore["texture"])
             if raw is None:
@@ -119,10 +168,20 @@ def build(pack_id: str, args) -> Path:
                     epx[xy] = ipx[xy]
                 emi.save(dest.with_name(dest.stem + EMISSIVE_SUFFIX + ".png"))
                 emissive_used = True
+                glowing.add(ore["texture"])
             count += 1
             if f"{ns}:{ore['texture']}" == meta.get("icon"):
                 icon_img = img
-        print(f"[ok]   {ns}: {count} textures from {src.jar.name}")
+        models = 0
+        if glowing:
+            for mid, model in src.block_models().items():
+                gm = glow_model(model, ns, glowing)
+                if gm:
+                    mdest = out_dir / "assets" / ns / "models" / f"{mid}.json"
+                    mdest.parent.mkdir(parents=True, exist_ok=True)
+                    mdest.write_text(json.dumps(gm, indent=2))
+                    models += 1
+        print(f"[ok]   {ns}: {count} textures, {models} glowing models from {src.jar.name}")
         total += count
 
     if total == 0:

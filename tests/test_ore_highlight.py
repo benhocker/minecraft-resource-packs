@@ -67,6 +67,10 @@ class BuildTests(unittest.TestCase):
                 for n in ("stone", "deepslate", "netherrack"):
                     z.writestr(f"assets/minecraft/textures/block/{n}.png", png(base))
                 z.writestr("assets/minecraft/textures/block/diamond_ore.png", png(ore))
+                z.writestr("assets/minecraft/models/block/diamond_ore.json", json.dumps(
+                    {"parent": "minecraft:block/cube_all", "textures": {"all": "minecraft:block/diamond_ore"}}))
+                z.writestr("assets/minecraft/models/block/stone.json", json.dumps(
+                    {"parent": "minecraft:block/cube_all", "textures": {"all": "minecraft:block/stone"}}))
             args = build.argparse.Namespace(jar=[f"minecraft={jar}"], mods_dir=None, modules="minecraft", format=None)
             zp = build.build("ore-highlight", args)
             with zipfile.ZipFile(zp) as z:
@@ -80,6 +84,20 @@ class BuildTests(unittest.TestCase):
                 emi = Image.open(io.BytesIO(z.read("assets/minecraft/textures/block/diamond_ore_e.png")))
                 self.assertEqual(emi.getpixel((3, 3))[3], 0)        # vein itself not emissive
                 self.assertEqual(emi.getpixel((0, 0))[3], 255)      # frame is emissive
+                model = json.loads(z.read("assets/minecraft/models/block/diamond_ore.json"))
+                glow = model["elements"][1]
+                self.assertEqual(glow["light_emission"], 15)
+                self.assertEqual(model["textures"]["north_glow"], "minecraft:block/diamond_ore_e")
+                self.assertEqual(set(glow["faces"]), set(build.FACES))
+                self.assertNotIn("assets/minecraft/models/block/stone.json", names)
+
+    def test_glow_model_cube_column_and_skips(self):
+        m = build.glow_model({"parent": "minecraft:block/cube_column",
+                              "textures": {"end": "minecraft:block/x_top", "side": "minecraft:block/x_side"}},
+                             "minecraft", {"block/x_side"})
+        self.assertEqual(set(m["elements"][1]["faces"]), {"north", "south", "west", "east"})
+        self.assertEqual(m["textures"]["up"], "minecraft:block/x_top")
+        self.assertIsNone(build.glow_model({"parent": "block/stairs", "textures": {}}, "minecraft", {"a"}))
 
 
 if __name__ == "__main__":

@@ -37,6 +37,18 @@ class Source:
         except KeyError:
             return None
 
+    def block_models(self) -> dict[str, dict]:
+        """All block models in this namespace, keyed by id like 'block/coal_ore'."""
+        prefix = f"assets/{self.namespace}/models/"
+        out = {}
+        for n in self._zip.namelist():
+            if n.startswith(prefix + "block/") and n.endswith(".json"):
+                try:
+                    out[n[len(prefix):-5]] = json.loads(self._zip.read(n))
+                except ValueError:
+                    continue
+        return out
+
     def version_info(self) -> dict | None:
         try:
             return json.loads(self._zip.read("version.json"))
