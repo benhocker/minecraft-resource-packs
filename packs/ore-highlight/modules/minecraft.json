@@ -22,13 +22,13 @@
       "texture": "block/iron_ore",
       "base": "stone",
       "glow": "#FF9A5C",
-      "frame_glow": "#D2B48C"
+      "frame_glow": "#A0784A"
     },
     {
       "texture": "block/deepslate_iron_ore",
       "base": "deepslate",
       "glow": "#FF9A5C",
-      "frame_glow": "#D2B48C"
+      "frame_glow": "#A0784A"
     },
     {
       "texture": "block/copper_ore",
