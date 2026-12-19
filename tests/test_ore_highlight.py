@@ -64,6 +64,22 @@ class HighlightTests(unittest.TestCase):
         self.assertEqual(out.getpixel((2, 5)), (0, 255, 0, 255))   # vein outline keeps its own color
         self.assertEqual(out.getpixel((8, 7)), (0, 255, 0, 255))
 
+    def test_border_only_leaves_ore_vanilla(self):
+        out, painted = ore_highlight.highlight(self.ore, self.base, {"boost": False, "outline": 0, "frame": 1},
+                                               glow="#00ff00", frame_glow="#404040", return_painted=True)
+        inner = [(x, y) for x in range(1, 15) for y in range(1, 15)]
+        for xy in inner:
+            self.assertEqual(out.getpixel(xy), self.ore.getpixel(xy))
+        self.assertEqual(out.getpixel((0, 0)), (64, 64, 64, 255))
+        self.assertEqual(painted, ore_highlight.frame_pixels((16, 16), 1))
+
+    def test_dashed_two_color_border(self):
+        out = ore_highlight.highlight(self.ore, self.base, {"outline": 0, "frame": 1, "frame_dash": 2},
+                                      frame_glow=["#00ff00", "#ff8000"])
+        top = [out.getpixel((x, 0))[:3] for x in range(6)]
+        g, o = (0, 255, 0), (255, 128, 0)
+        self.assertEqual(top, [g, g, o, o, g, g])
+
     def test_whole_mode_changes_everything_without_halo(self):
         out = ore_highlight.highlight(self.ore, None, {}, mode="whole")
         self.assertEqual(out.size, (16, 16))
@@ -97,6 +113,8 @@ class BuildTests(unittest.TestCase):
                 emi = Image.open(io.BytesIO(z.read("assets/minecraft/textures/block/diamond_ore_e.png")))
                 self.assertEqual(emi.getpixel((3, 3))[3], 0)        # vein itself not emissive
                 self.assertEqual(emi.getpixel((0, 0))[3], 255)      # frame is emissive
+                tex = Image.open(io.BytesIO(z.read("assets/minecraft/textures/block/diamond_ore.png")))
+                self.assertEqual(tex.convert("RGBA").getpixel((3, 3)), (90, 200, 250, 255))  # vein left vanilla
                 model = json.loads(z.read("assets/minecraft/models/block/diamond_ore.json"))
                 glow = model["elements"][1]
                 self.assertEqual(glow["light_emission"], 15)

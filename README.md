@@ -10,7 +10,7 @@ the jars already on your machine (your Minecraft version jar, your mods folder).
 
 | Pack | What it does |
 | --- | --- |
-| `ore-highlight` | Boosts ore vein saturation/contrast, outlines each vein in a bright per-ore color and draws a matching border round the block, so ores pop even in dark caves. The outlines glow in the dark (vanilla `light_emission` models, plus OptiFine `_e` textures). |
+| `ore-highlight` | Leaves ores looking vanilla but draws a 1px glowing border in each ore's color round the block (copper alternates green and orange), so ores are easy to spot even in dark caves. Vein outlines and a saturation boost can be turned back on in `pack.json`. |
 
 ## Quick start
 
@@ -35,10 +35,11 @@ Each pack has one JSON file per namespace in `packs/<id>/modules/`. To add a mod
 3. Build. Modules whose jar isn't found are skipped, so you can keep many modules committed and
    only the ones you have installed get built. Point at jars with `--mods-dir` or `--jar <modid>=PATH`.
 
-Tune the look globally in `pack.json` (`style`), per module, or per ore: `saturation`, `contrast`,
+Tune the look globally in `pack.json` (`style`), per module, or per ore: `boost` (vein saturation/contrast on or off), `saturation`, `contrast`,
 `outline` (0..1 blend toward the glow color), `outline_width` (pixels), `diagonal`, `frame` (border
 width in pixels, 0 for none), `threshold`, plus optional per-ore `glow` and `frame_glow` colors
-(`frame_glow` colors the block border and defaults to `glow`). Set `"emissive": true`
+(`frame_glow` colors the block border and defaults to `glow`; a list of colors makes a dashed border,
+with `frame_dash` setting the dash length). Set `"emissive": true`
 in `pack.json` to make the outlines glow in the dark: it writes `_e.png` overlays (used by OptiFine)
 and, for full-cube blocks, block models that draw the overlay again at full brightness in vanilla.
 

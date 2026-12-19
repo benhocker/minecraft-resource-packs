@@ -14,6 +14,8 @@ DEFAULT_STYLE = {
     "threshold": 12,     # per-channel difference vs. host that counts as "ore"
     "saturation": 1.5,   # multiply ore pixel saturation
     "contrast": 0.35,    # push ore pixels away from the host's brightness (0..1)
+    "boost": True,       # apply saturation/contrast to the vein (False = vanilla vein pixels)
+    "frame_dash": 2,     # dash length in pixels when frame_glow lists several colors
     "outline": 1.0,      # how strongly the outline pixels blend toward the glow color (0..1)
     "outline_width": 1,  # outline thickness in pixels around the vein
     "diagonal": True,    # also outline diagonal neighbours (closes gaps at corners)
@@ -52,14 +54,14 @@ def _boost(p, base_lum: float, style: dict):
 
 def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
               mode: str = "overlay", glow: str | None = None,
-              return_painted: bool = False, frame_glow: str | None = None):
+              return_painted: bool = False, frame_glow: str | list[str] | None = None):
     """Return a highlighted copy of `ore`.
 
     mode "overlay": ore pixels = pixels that differ from `base` (stone, deepslate, ...).
     mode "whole":   the whole texture is the ore (e.g. ancient debris); `base` unused.
     With return_painted=True, also return the set of outline/frame pixels painted
     in the glow color (used to build emissive overlays). `frame_glow` colors the
-    block border; it defaults to `glow`.
+    block border; it defaults to `glow`. Give a list of colors for a dashed border.
     """
     st = {**DEFAULT_STYLE, **style}
     ore = ore.convert("RGBA")
@@ -81,7 +83,7 @@ def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
 
     boosted = {}
     for (x, y) in mask:
-        boosted[(x, y)] = _boost(px[x, y], base_lum, st)
+        boosted[(x, y)] = _boost(px[x, y], base_lum, st) if st["boost"] else px[x, y]
     for xy, v in boosted.items():
         px[xy] = v
 
@@ -97,9 +99,13 @@ def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
                         round(b + (gb - b) * k), 255 if k >= 1 else a)
     # The block border is drawn last and solid, over ore pixels too, so it is an
     # unbroken square round every face.
-    fr, fg, fb = _hex(frame_glow) if frame_glow else glow_rgb
-    for xy in frame:
-        px[xy] = (fr, fg, fb, 255)
+    # frame_glow: one color, or a list of colors drawn as alternating dashes.
+    if isinstance(frame_glow, str):
+        frame_glow = [frame_glow]
+    colors = [_hex(c) for c in frame_glow] if frame_glow else [glow_rgb]
+    dash = max(1, int(st["frame_dash"]))
+    for (x, y) in frame:
+        px[x, y] = (*colors[((x + y) // dash) % len(colors)], 255)
     painted = (outline if k > 0 else set()) | frame
     return (out, painted) if return_painted else out
 

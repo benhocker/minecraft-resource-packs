@@ -1,15 +1,17 @@
 {
   "id": "ore-highlight",
   "name": "Ore Highlight",
-  "description": "Ore Highlight - bright outlined ores",
+  "description": "Ore Highlight - colored glowing border round ore blocks",
   "icon": "minecraft:block/diamond_ore",
   "style": {
+    "boost": false,
     "saturation": 1.5,
     "contrast": 0.35,
-    "outline": 1.0,
+    "outline": 0,
     "outline_width": 1,
     "diagonal": true,
-    "frame": 2
+    "frame": 1,
+    "frame_dash": 2
   },
   "emissive": true
 }
