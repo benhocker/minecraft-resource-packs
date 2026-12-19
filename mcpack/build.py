@@ -85,17 +85,26 @@ def load_modules(pack_dir: Path, wanted: list[str] | None) -> list[dict]:
 
 
 def resolve_source(ns: str, overrides: dict[str, Path], mods_dir: Path | None,
-                   mc_version: str | None = None):
+                   mc_version: str | None = None, download: bool = False):
     if ns in overrides:
         return sources.Source(ns, overrides[ns])
     if ns == "minecraft":
-        jar = sources.find_minecraft_jar(version=mc_version)
+        # Order: launcher's versions folder, then jars cached by an earlier --download.
+        jar = sources.find_minecraft_jar(version=mc_version) or sources.cached_minecraft_jar(mc_version)
+        if jar is None and download:
+            version = mc_version or sources.DEFAULT_MC_VERSION
+            try:
+                jar = sources.download_client_jar(version)
+            except (OSError, RuntimeError, ValueError, KeyError) as e:
+                sys.exit(f"Could not download Minecraft {version}: {e}")
         if jar is None:
             where = sources.minecraft_dir() / "versions"
             want = f"version {mc_version}" if mc_version else "a vanilla version"
             sys.exit(f"No Minecraft jar with textures for {want} in {where}.\n"
-                     "Start the game once with that version in the launcher so it downloads, or pass\n"
-                     "--jar minecraft=/path/to/<version>.jar, or set MINECRAFT_DIR to your game folder.")
+                     "Add --download to fetch the official client jar from Mojang"
+                     f" (version {mc_version or sources.DEFAULT_MC_VERSION}), or start the game once\n"
+                     "with that version in the launcher, or pass --jar minecraft=/path/to/<version>.jar,\n"
+                     "or set MINECRAFT_DIR to your game folder.")
     else:
         jar = sources.find_mod_jar(ns, mods_dir)
     return sources.Source(ns, jar) if jar else None
@@ -128,7 +137,8 @@ def build(pack_id: str, args) -> Path:
 
     def get_source(ns):
         if ns not in cache:
-            cache[ns] = resolve_source(ns, overrides, mods_dir, getattr(args, "mc_version", None))
+            cache[ns] = resolve_source(ns, overrides, mods_dir, getattr(args, "mc_version", None),
+                                       getattr(args, "download", False))
         return cache[ns]
 
     mc_fmt = None
@@ -226,19 +236,24 @@ def main(argv=None):
     ap.add_argument("--mods-dir", help="folder of mod jars (default: <minecraft dir>/mods)")
     ap.add_argument("--mc-version", default=os.environ.get("MC_VERSION"),
                     help="vanilla version to read textures from, e.g. 26.4.1 (default: $MC_VERSION or newest)")
+    ap.add_argument("--download", action="store_true",
+                    help="if no vanilla jar is found, download the official client jar from Mojang "
+                         f"(--mc-version, default {sources.DEFAULT_MC_VERSION}) into a cache folder")
     ap.add_argument("--format", help="resource pack format MAJOR[.MINOR] if it can't be detected")
     ap.add_argument("--install", action="store_true", help="copy the zip into <minecraft dir>/resourcepacks")
     args = ap.parse_args(argv)
     zip_path = build(args.pack, args)
     if args.install:
         game = sources.minecraft_dir()
-        if not game.is_dir():
-            sys.exit(f"Built {zip_path}, but found no Minecraft folder at {game} to install it into.\n"
-                     "Set MINECRAFT_DIR to your game folder, or copy the zip into its resourcepacks folder.")
+        fresh = not game.is_dir()
         dest = game / "resourcepacks"
-        dest.mkdir(exist_ok=True)
+        dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(zip_path, dest / zip_path.name)
         print(f"Installed to {dest / zip_path.name}")
+        if fresh:
+            print(f"Note: {game} didn't exist yet, so it was created. If your launcher uses another\n"
+                  "folder, set MINECRAFT_DIR and run again. Start the game, then turn the pack on in\n"
+                  "Options -> Resource Packs.")
 
 
 if __name__ == "__main__":

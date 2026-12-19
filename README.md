@@ -34,8 +34,15 @@ Ubuntu 23.04 and later refuse a system-wide `pip install`, so use the venv that 
 ```sh
 sudo apt install python3 python3-venv     # once, if setup.sh says venv is missing
 ./setup.sh
-.venv/bin/python -m mcpack.build ore-highlight --install
+.venv/bin/python -m mcpack.build ore-highlight --install --download
 ```
+
+`--download` is only needed when the game hasn't been launched on this machine yet. It fetches the
+official client jar for `--mc-version` (default 26.4.1) from Mojang's version manifest
+(`piston-meta.mojang.com`), checks its SHA-1, and caches it in `~/.cache/mcpack/minecraft/`
+(`~/Library/Caches/mcpack/minecraft/` on macOS), outside the launcher folder and the repo. Later
+builds reuse the cached jar without `--download`. If the game folder doesn't exist yet, `--install`
+creates `~/.minecraft/resourcepacks` for you.
 
 The game folder is found automatically for the official launcher (`~/.minecraft`), the Flatpak
 (`~/.var/app/com.mojang.Minecraft/.minecraft`) and the Snap (`~/snap/mc-installer/current/.minecraft`).
@@ -47,7 +54,7 @@ MINECRAFT_DIR=/path/to/.minecraft .venv/bin/python -m mcpack.build ore-highlight
 
 ### Which Minecraft jar is used
 
-The newest vanilla jar in `<game folder>/versions` that contains textures. Mod loader versions
+The newest vanilla jar in `<game folder>/versions` that contains textures, else one cached by `--download`. Mod loader versions
 (Fabric, Quilt, Forge) are skipped. To pick one, pass `--mc-version 26.4.1` (or set
 `MC_VERSION`), or give a jar directly with `--jar minecraft=/path/to/26.4.1.jar`. The pack format
 is read from that jar; if that fails, pass `--format MAJOR[.MINOR]`.

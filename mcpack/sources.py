@@ -5,11 +5,18 @@ build time from jars already on the player's machine.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
+import urllib.request
 import zipfile
 from pathlib import Path
+
+# Version used by --download when no --mc-version is given.
+DEFAULT_MC_VERSION = "26.4.1"
+# Mojang's official version manifest; client jars are fetched only from the URLs it lists.
+VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
 
 # Linux launchers keep the game folder in different places; first existing wins.
@@ -95,6 +102,64 @@ def find_minecraft_jar(mc_dir: Path | None = None, version: str | None = None) -
         if _has_vanilla_textures(jar):
             return jar
     return None
+
+
+def cache_dir() -> Path:
+    """Where downloaded client jars live: outside the launcher's folder and the repo."""
+    home = Path.home()
+    if sys.platform == "darwin":
+        base = home / "Library" / "Caches"
+    elif sys.platform.startswith("win"):
+        base = Path(os.environ.get("LOCALAPPDATA", str(home)))
+    else:
+        base = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
+    return base / "mcpack" / "minecraft"
+
+
+def _sha1(path: Path) -> str:
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _get(url: str, opener) -> bytes:
+    with opener(url) as r:
+        return r.read()
+
+
+def cached_minecraft_jar(version: str | None = None) -> Path | None:
+    """A previously downloaded client jar: `version` if given, else the newest."""
+    d = cache_dir()
+    jars = [d / f"{version}.jar"] if version else sorted(d.glob("*.jar"), key=lambda p: p.stat().st_mtime,
+                                                         reverse=True)
+    for jar in jars:
+        if jar.is_file() and _has_vanilla_textures(jar):
+            return jar
+    return None
+
+
+def download_client_jar(version: str, opener=urllib.request.urlopen, log=print) -> Path:
+    """Fetch the vanilla client jar for `version` from Mojang, check its SHA-1, cache it."""
+    manifest = json.loads(_get(VERSION_MANIFEST, opener))
+    entry = next((v for v in manifest.get("versions", []) if v.get("id") == version), None)
+    if entry is None:
+        raise RuntimeError(f"Minecraft version {version} is not in Mojang's version manifest.")
+    client = json.loads(_get(entry["url"], opener))["downloads"]["client"]
+    dest = cache_dir() / f"{version}.jar"
+    if dest.is_file() and _sha1(dest) == client["sha1"]:
+        return dest
+    log(f"Downloading the Minecraft {version} client jar from Mojang ({client.get('size', 0) // 1_000_000} MB)...")
+    data = _get(client["url"], opener)
+    if hashlib.sha1(data).hexdigest() != client["sha1"]:
+        raise RuntimeError(f"Downloaded jar for {version} failed its SHA-1 check; not saved.")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".part")
+    tmp.write_bytes(data)
+    tmp.replace(dest)
+    log(f"Saved {dest}")
+    return dest
 
 
 def find_mod_jar(namespace: str, mods_dir: Path | None = None) -> Path | None:
