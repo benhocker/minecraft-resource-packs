@@ -1,0 +1,59 @@
+import io
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from PIL import Image
+
+from mcpack import build, ore_highlight
+
+
+def png(img):
+    b = io.BytesIO()
+    img.save(b, "PNG")
+    return b.getvalue()
+
+
+class HighlightTests(unittest.TestCase):
+    def setUp(self):
+        self.base = Image.new("RGBA", (16, 16), (125, 125, 125, 255))
+        self.ore = self.base.copy()
+        self.ore.putpixel((8, 8), (200, 160, 120, 255))
+
+    def test_only_ore_pixels_and_halo_change(self):
+        out = ore_highlight.highlight(self.ore, self.base, {})
+        changed = {(x, y) for x in range(16) for y in range(16)
+                   if out.getpixel((x, y)) != self.base.getpixel((x, y))}
+        self.assertEqual(changed, {(8, 8), (7, 8), (9, 8), (8, 7), (8, 9)})
+        self.assertGreater(max(out.getpixel((8, 8))[:3]) - min(out.getpixel((8, 8))[:3]),
+                           max(self.ore.getpixel((8, 8))[:3]) - min(self.ore.getpixel((8, 8))[:3]))
+
+    def test_whole_mode_changes_everything_without_halo(self):
+        out = ore_highlight.highlight(self.ore, None, {}, mode="whole")
+        self.assertEqual(out.size, (16, 16))
+
+
+class BuildTests(unittest.TestCase):
+    def test_end_to_end_with_fake_jar(self):
+        with tempfile.TemporaryDirectory() as d:
+            jar = Path(d) / "fake.jar"
+            base = Image.new("RGBA", (16, 16), (125, 125, 125, 255))
+            ore = base.copy(); ore.putpixel((3, 3), (90, 200, 250, 255))
+            with zipfile.ZipFile(jar, "w") as z:
+                z.writestr("version.json", json.dumps({"pack_version": {"resource_major": 99, "resource_minor": 1}}))
+                for n in ("stone", "deepslate", "netherrack"):
+                    z.writestr(f"assets/minecraft/textures/block/{n}.png", png(base))
+                z.writestr("assets/minecraft/textures/block/diamond_ore.png", png(ore))
+            args = build.argparse.Namespace(jar=[f"minecraft={jar}"], mods_dir=None, modules="minecraft", format=None)
+            zp = build.build("ore-highlight", args)
+            with zipfile.ZipFile(zp) as z:
+                names = z.namelist()
+                self.assertIn("pack.mcmeta", names)
+                self.assertIn("assets/minecraft/textures/block/diamond_ore.png", names)
+                self.assertEqual(json.loads(z.read("pack.mcmeta"))["pack"]["min_format"], [99, 1])
+
+
+if __name__ == "__main__":
+    unittest.main()

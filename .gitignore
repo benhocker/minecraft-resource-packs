@@ -1,0 +1,10 @@
+# build output
+build/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# never commit Mojang / mod assets or jars
+*.jar

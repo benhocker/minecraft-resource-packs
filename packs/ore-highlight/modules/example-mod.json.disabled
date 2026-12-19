@@ -1,0 +1,9 @@
+{
+  "namespace": "your_mod_id",
+  "bases": { "stone": "minecraft:block/stone" },
+  "ores": [
+    { "texture": "block/example_ore", "base": "stone", "glow": "#ffcc00" },
+    { "texture": "block/example_ore_deepslate", "base": "stone", "style": { "outline": 0.7 } },
+    { "texture": "block/example_block_that_is_all_ore", "mode": "whole" }
+  ]
+}

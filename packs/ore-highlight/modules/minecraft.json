@@ -1,0 +1,90 @@
+{
+  "namespace": "minecraft",
+  "bases": {
+    "stone": "block/stone",
+    "deepslate": "block/deepslate",
+    "netherrack": "block/netherrack"
+  },
+  "ores": [
+    {
+      "texture": "block/coal_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_coal_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/iron_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_iron_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/copper_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_copper_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/gold_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_gold_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/redstone_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_redstone_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/lapis_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_lapis_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/diamond_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_diamond_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/emerald_ore",
+      "base": "stone"
+    },
+    {
+      "texture": "block/deepslate_emerald_ore",
+      "base": "deepslate"
+    },
+    {
+      "texture": "block/nether_gold_ore",
+      "base": "netherrack"
+    },
+    {
+      "texture": "block/nether_quartz_ore",
+      "base": "netherrack"
+    },
+    {
+      "texture": "block/ancient_debris_side",
+      "mode": "whole"
+    },
+    {
+      "texture": "block/ancient_debris_top",
+      "mode": "whole"
+    }
+  ]
+}
