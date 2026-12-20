@@ -33,20 +33,32 @@
     {
       "texture": "block/copper_ore",
       "base": "stone",
-      "glow": "#FF6A00",
+      "glow": "#3FD48A",
       "frame_glow": [
         "#3FD48A",
-        "#FF7A2E"
-      ]
+        "#E77C56",
+        "#2F9E73",
+        "#B4552F"
+      ],
+      "style": {
+        "frame_pattern": "swirl",
+        "swirl_turns": 2
+      }
     },
     {
       "texture": "block/deepslate_copper_ore",
       "base": "deepslate",
-      "glow": "#FF6A00",
+      "glow": "#3FD48A",
       "frame_glow": [
         "#3FD48A",
-        "#FF7A2E"
-      ]
+        "#E77C56",
+        "#2F9E73",
+        "#B4552F"
+      ],
+      "style": {
+        "frame_pattern": "swirl",
+        "swirl_turns": 2
+      }
     },
     {
       "texture": "block/gold_ore",

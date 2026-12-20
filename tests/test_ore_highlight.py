@@ -133,3 +133,14 @@ class BuildTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_swirl_frame_blends_between_colors(self):
+        out, painted = ore_highlight.highlight(self.ore, self.base, {"frame": 2, "frame_pattern": "swirl"},
+                                               glow="#00ff00", frame_glow=["#00ff00", "#ff0000"], return_painted=True)
+        px = out.load()
+        frame = ore_highlight.frame_pixels(out.size, 2)
+        seen = {px[xy][:3] for xy in frame}
+        self.assertIn((0, 255, 0), seen)
+        self.assertIn((255, 0, 0), seen)
+        # smooth: plenty of in-between shades, not just the two colors
+        self.assertGreater(len(seen), 6)

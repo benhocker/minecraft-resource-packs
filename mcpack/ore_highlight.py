@@ -8,6 +8,7 @@ block so it is easy to spot in a dark cave.
 from __future__ import annotations
 
 import colorsys
+import math
 from PIL import Image
 
 DEFAULT_STYLE = {
@@ -16,6 +17,8 @@ DEFAULT_STYLE = {
     "contrast": 0.35,    # push ore pixels away from the host's brightness (0..1)
     "boost": True,       # apply saturation/contrast to the vein (False = vanilla vein pixels)
     "frame_dash": 2,     # dash length in pixels when frame_glow lists several colors
+    "frame_pattern": "dash",  # "dash": hard alternating dashes; "swirl": colors blend smoothly and twist round the block
+    "swirl_turns": 2,    # swirl: how many times the colors go round the block
     "outline": 1.0,      # how strongly the outline pixels blend toward the glow color (0..1)
     "outline_width": 1,  # outline thickness in pixels around the vein
     "diagonal": True,    # also outline diagonal neighbours (closes gaps at corners)
@@ -105,9 +108,28 @@ def highlight(ore: Image.Image, base: Image.Image | None, style: dict,
     colors = [_hex(c) for c in frame_glow] if frame_glow else [glow_rgb]
     dash = max(1, int(st["frame_dash"]))
     for (x, y) in frame:
-        px[x, y] = (*colors[((x + y) // dash) % len(colors)], 255)
+        if st["frame_pattern"] == "swirl" and len(colors) > 1:
+            px[x, y] = (*_swirl(x, y, ore.size, colors, st["swirl_turns"]), 255)
+        else:
+            px[x, y] = (*colors[((x + y) // dash) % len(colors)], 255)
     painted = (outline if k > 0 else set()) | frame
     return (out, painted) if return_painted else out
+
+
+def _swirl(x: int, y: int, size: tuple[int, int], colors: list, turns) -> tuple[int, int, int]:
+    """Blend smoothly between the colors going round the block; each ring inward is
+    turned a little further, so the bands twist like a swirl instead of meeting edge-on."""
+    w, h = size
+    cx, cy = (w - 1) / 2, (h - 1) / 2
+    ring = min(x, y, w - 1 - x, h - 1 - y)
+    angle = math.atan2(y - cy, x - cx)
+    t = (angle / (2 * math.pi) * turns + ring * 0.3) % 1.0
+    pos = t * len(colors)
+    i = int(pos) % len(colors)
+    f = pos - int(pos)
+    f = f * f * (3 - 2 * f)  # ease so each color holds a moment before it mixes
+    a, b = colors[i], colors[(i + 1) % len(colors)]
+    return tuple(round(a[c] + (b[c] - a[c]) * f) for c in range(3))
 
 
 def _auto_glow(boosted: dict) -> tuple[int, int, int]:
